@@ -1,0 +1,3 @@
+# build artifacts (see common.mk)
+build/
+Makefile
