@@ -1,0 +1,9 @@
+[submodule "2026/02-fulminating-farmland/test/bats"]
+	path = 2026/02-fulminating-farmland/test/bats
+	url = https://github.com/bats-core/bats-core.git
+[submodule "2026/02-fulminating-farmland/test/test_helper/bats-support"]
+	path = 2026/02-fulminating-farmland/test/test_helper/bats-support
+	url = https://github.com/bats-core/bats-support.git
+[submodule "2026/02-fulminating-farmland/test/test_helper/bats-assert"]
+	path = 2026/02-fulminating-farmland/test/test_helper/bats-assert
+	url = https://github.com/bats-core/bats-assert.git
