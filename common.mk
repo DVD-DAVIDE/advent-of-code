@@ -6,6 +6,8 @@
 #   make run           build + run the only source file (error if there are several)
 #   make build-NAME    build NAME.c / NAME.cc / NAME.cpp / NAME.cxx
 #   make run-NAME      build (if needed) and run NAME.{c,cc,cpp,cxx,py}
+#   make test          build everything, then run the BATS tests in ./test/*.bats
+#                      (create an example test with `just init-test`)
 #   make clean         remove ./build
 #   make help          list the targets available in this directory
 #
@@ -15,6 +17,9 @@
 #   ARGS="..."             arguments passed to the program on `run`
 #   PYTHON=python3         interpreter for .py files
 #   BUILD_DIR=build        where artifacts go
+#   TEST_DIR=test          where the .bats files live
+#   BATS=bats              the bats executable
+#   BATSFLAGS="..."        extra flags for bats, e.g. BATSFLAGS=--tap or -f "name"
 #
 # Programs run with the challenge directory as their working directory,
 # so fopen("input.txt") works regardless of where the binary lives.
@@ -26,8 +31,11 @@ BUILD_DIR ?= build
 WARN      ?= -Wall -Wextra
 PYTHON    ?= python3
 ARGS      ?=
+TEST_DIR  ?= test
+BATS      ?= bats
+BATSFLAGS ?= -p
 
-C_SRCS   := $(wildcard *.c)
+C_SRCS  := $(wildcard *.c)
 CXX_SRCS := $(wildcard *.cc *.cpp *.cxx)
 PY_SRCS  := $(wildcard *.py)
 HEADERS  := $(wildcard *.h *.hh *.hpp)
@@ -43,7 +51,7 @@ $(error Several source files share the same base name; rename them so targets ar
 endif
 
 .DEFAULT_GOAL := all
-.PHONY: all build run clean help
+.PHONY: all build run test clean help
 
 all build: $(addprefix build-,$(COMPILED))
 
@@ -87,10 +95,26 @@ run:
 	@echo "make run: $(if $(STEMS),pick one of: $(addprefix run-,$(STEMS)),no C/C++/Python sources here)" >&2; exit 1
 endif
 
+# ---- tests -----------------------------------------------------------------
+# `test` is also the name of the directory, so it must stay .PHONY (see above),
+# otherwise make would consider it up to date because the directory exists.
+# bats runs from this directory, so tests can use input.txt and $(BUILD_DIR)/...
+# directly; BUILD_DIR is exported for them.
+
+export BUILD_DIR
+
+test: all
+	@command -v $(BATS) >/dev/null 2>&1 || { echo "make test: '$(BATS)' not found; install bats-core (https://bats-core.readthedocs.io)" >&2; exit 1; }
+ifeq ($(strip $(wildcard $(TEST_DIR)/*.bats)),)
+	@echo "make test: no $(TEST_DIR)/*.bats files here; create an example with: just init-test" >&2; exit 1
+else
+	$(BATS) $(BATSFLAGS) $(TEST_DIR)
+endif
+
 clean:
 	rm -rf $(BUILD_DIR)
 
 help:
 	@echo "build targets: all $(addprefix build-,$(COMPILED))"
 	@echo "run targets:   run $(addprefix run-,$(STEMS))"
-	@echo "other:         clean help"
+	@echo "other:         test clean help"
