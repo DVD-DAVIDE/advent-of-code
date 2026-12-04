@@ -39,7 +39,7 @@ setup() {
 }
 
 # @test "__NAME__ - test cases" {
-#   for f in test/cases/*.in; do
+#   for f in test/cases/__NAME__/*.in; do
 #     run make -s run-solution ARGS="$f"
 #     [ "$output" = "$(cat "${f%.in}.out")" ] || { echo "case $f: got '$output'"; return 1; }
 #   done
