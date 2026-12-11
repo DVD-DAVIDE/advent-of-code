@@ -14,6 +14,7 @@
 # Options (command line or environment):
 #   CFLAGS / CXXFLAGS / CPPFLAGS / LDFLAGS / LDLIBS   added after the warning flags
 #   WARN="-Wall -Wextra"   the default warning flags (override to change them)
+#   DEBUG=-g               debugging symbols (use DEBUG= to turn them off)
 #   ARGS="..."             arguments passed to the program on `run`
 #   PYTHON=python3         interpreter for .py files
 #   BUILD_DIR=build        where artifacts go
@@ -29,6 +30,7 @@ MAKEFLAGS += --no-builtin-rules
 
 BUILD_DIR ?= build
 WARN      ?= -Wall -Wextra
+DEBUG     ?= -g
 PYTHON    ?= python3
 ARGS      ?=
 TEST_DIR  ?= test
@@ -59,12 +61,12 @@ all build: $(addprefix build-,$(COMPILED))
 
 $(BUILD_DIR)/%: %.c $(HEADERS)
 	@mkdir -p $(@D)
-	$(CC) $(WARN) $(CFLAGS) $(CPPFLAGS) $< -o $@ $(LDFLAGS) $(LDLIBS)
+	$(CC) $(WARN) $(DEBUG) $(CFLAGS) $(CPPFLAGS) $< -o $@ $(LDFLAGS) $(LDLIBS)
 
 define cxx_rule
 $$(BUILD_DIR)/%: %.$(1) $$(HEADERS)
 	@mkdir -p $$(@D)
-	$$(CXX) $$(WARN) $$(CXXFLAGS) $$(CPPFLAGS) $$< -o $$@ $$(LDFLAGS) $$(LDLIBS)
+	$$(CXX) $$(WARN) $$(DEBUG) $$(CXXFLAGS) $$(CPPFLAGS) $$< -o $$@ $$(LDFLAGS) $$(LDLIBS)
 endef
 $(foreach e,cc cpp cxx,$(eval $(call cxx_rule,$(e))))
 
@@ -85,6 +87,32 @@ endef
 
 $(foreach s,$(COMPILED),$(eval $(call compiled_template,$(s))))
 $(foreach s,$(PY_STEMS),$(eval $(call script_template,$(s))))
+
+# ---- helpers for `just run` (see the justfile) ------------------------------
+# `make run` cannot pass the program's exit code through: make turns any failure
+# into "Error N" and exit status 2. `just run` instead uses these targets to build
+# and to ask which command to run, then execs the program directly.
+#   make -s stems        print the program names in this directory
+#   make -s cmd-NAME     build NAME if needed, then print the command that runs it
+
+.PHONY: stems
+stems:
+	@echo $(STEMS)
+
+define compiled_cmd_template
+.PHONY: cmd-$(1)
+cmd-$(1): $$(BUILD_DIR)/$(1)
+	@echo $$(BUILD_DIR)/$(1)
+endef
+
+define script_cmd_template
+.PHONY: cmd-$(1)
+cmd-$(1):
+	@echo $$(PYTHON) $(1).py
+endef
+
+$(foreach s,$(COMPILED),$(eval $(call compiled_cmd_template,$(s))))
+$(foreach s,$(PY_STEMS),$(eval $(call script_cmd_template,$(s))))
 
 # ---- `run`: shortcut when there is exactly one file ------------------------
 
